@@ -106,7 +106,7 @@ rleDecode(
  *   HUFCHARBITS sized number of bits/symbols sections (the maximum number of encoded bits)
  *     when 0, the remaining bytes are not encoded
  *   HUFCHARBITS sized number of symbols for 1 bit
- *     when 1, the symbol is repeated for length (run length encoded)
+ *     when 1, and the maximum number of encoded bits is 1, the symbol is repeated for length (run length encoded)
  *   HUFCHARBITS sized symbols for 1 bit...
  *   HUFCHARBITS sized number of symbols for 2 bit
  *   HUFCHARBITS sized symbols for 2 bit...
@@ -172,8 +172,11 @@ hufEncode(
       ++j;
       h = i;
     }
-  /* if only one symbol, output one and the symbol */
+  /* if only one symbol, output a maximum of one bit, one symbol and the symbol */
   if (j == 1) {
+    ++l;
+    if (olen)
+      --olen, *out++ = 1;
     ++l;
     if (olen)
       --olen, *out++ = 1;
@@ -291,8 +294,8 @@ noEncode:
       break;
     i = p->p;
   }
-  /* if minimum bits is HUFCHARBITS, don't encode */
-  if (m >= HUFCHARBITS)
+  /* if minimum bits is HUFCHARBITS, or maximum bits don't fit a code, don't encode */
+  if (m >= HUFCHARBITS || x >= sizeof (s[0]) * HUFCHARBITS)
     goto noEncode;
 
   /* compute canonical huffman code */
@@ -393,8 +396,11 @@ hufDecode(
   hufLen l;
   hufLen o;
   hufLen k;
+  hufLen y; /* symbol index */
   unsigned int i;
   unsigned int j;
+  unsigned int n;
+  unsigned int u; /* number of symbols */
   unsigned char b[1 << HUFCHARBITS]; /* symbol bits */
   struct table {
     hufLen f;        /* first code */
@@ -403,7 +409,6 @@ hufDecode(
   } t[1 << HUFCHARBITS];
   unsigned char m;
   unsigned char s[1 << HUFCHARBITS]; /* symbol */
-  unsigned char n;
   unsigned char c;
 
   l = 0;
@@ -428,17 +433,9 @@ hufDecode(
     }
     return (l);
   }
-  if (c == 1) { /* single symbol */
-    if (!ilen--)
-      return (l);
-    c = *in;
-    while (o--) {
-      ++l;
-      if (olen)
-        --olen, *out++ = c;
-    }
+  /* validate maximum bits fit the table search value */
+  if (c >= sizeof (k) * HUFCHARBITS)
     return (l);
-  }
 
   /* zero bits */
   for (i = 0; i < sizeof (b) / sizeof (b[0]); ++i)
@@ -448,7 +445,18 @@ hufDecode(
   for (i = 1; i <= c; ++i) {
     if (!ilen--)
       return (l);
-    for (j = *in++; j; --j) {
+    if ((j = *in++) == 1 && c == 1) { /* single symbol, repeated for length */
+      if (!ilen--)
+        return (l);
+      c = *in;
+      while (o--) {
+        ++l;
+        if (olen)
+          --olen, *out++ = c;
+      }
+      return (l);
+    }
+    for (; j; --j) {
       /* get symbol */
       if (!ilen--)
         return (l);
@@ -480,6 +488,7 @@ hufDecode(
   }
 
   /* decode */
+  u = n; /* number of symbols */
   c = m; /* number of t */
   m = n = 0; /* bits of k from msb, bits of *in from lsb */
   k = 0;
@@ -487,12 +496,12 @@ hufDecode(
     while (ilen && m < sizeof (k) * HUFCHARBITS) { /* fill the table search value */
       if (HUFCHARBITS <= sizeof (k) * HUFCHARBITS - m) { /* left shift */
         if (n) {
-          k |= (*in++ << (HUFCHARBITS - n)) << ((sizeof (k) - 1) * HUFCHARBITS - m);
+          k |= ((hufLen)*in++ << (HUFCHARBITS - n)) << ((sizeof (k) - 1) * HUFCHARBITS - m);
           m += n;
           n = 0;
         } else {
           m += HUFCHARBITS;
-          k |= *in++ << (sizeof (k) * HUFCHARBITS - m);
+          k |= (hufLen)*in++ << (sizeof (k) * HUFCHARBITS - m);
         }
         --ilen;
       } else { /* right shift */
@@ -513,19 +522,20 @@ hufDecode(
         }
       }
     }
-    /* validate enough bits for shortest code */
-    if (m < t[0].b)
-      return (0);
     /* search the table */
     for (i = 0; i < c && t[i].f <= k >> (sizeof (k) * HUFCHARBITS - t[i].b); ++i);
     /* validate match found */
     if (!i)
       return (0);
-    /* output the decoded symbol */
     --i;
+    /* validate enough bits for the matched code and the symbol index */
+    if (m < t[i].b
+     || (y = (k >> (sizeof (k) * HUFCHARBITS - t[i].b)) - t[i].o) >= u)
+      return (0);
+    /* output the decoded symbol */
     ++l;
     if (olen)
-      --olen, *out++ = s[(k >> (sizeof (k) * HUFCHARBITS - t[i].b)) - t[i].o];
+      --olen, *out++ = s[y];
     k <<= t[i].b;
     m -= t[i].b;
   }
