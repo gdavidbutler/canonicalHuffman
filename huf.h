@@ -42,7 +42,7 @@ hufLen rleDecode(
  ,hufLen ilen
 );
 
-/* return the length of out, 0 is error when ilen > 0 */
+/* return the length of out, never 0: an empty in encodes to two bytes (00 00) */
 /* if length returned is more than length provided, allocate needed memory and retry */
 hufLen hufEncode(
   unsigned char *out
@@ -51,7 +51,7 @@ hufLen hufEncode(
  ,hufLen ilen
 );
 
-/* return the length of out, 0 is error when ilen > 0 */
+/* return the length of out, 0 is error unless in is the two byte encoding of an empty in (00 00) */
 /* if length returned is more than length provided, allocate needed memory and retry */
 hufLen hufDecode(
   unsigned char *out

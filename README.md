@@ -3,10 +3,11 @@ A C language implementation of a Canonical Huffman Encoder and Decoder pair
 
 No dependencies. No dynamic memory allocation. No recursion. Small and Fast.
 
-There are two (handled) exceptions to huffman encoding:
+There are three (handled) exceptions to huffman encoding:
 
 * If the input is "dense", the encoding is a little larger.
 * If the input contains a single value, the encoding is trivially small.
+* If the input is empty, the encoding is two bytes: an empty message is a message, so it must produce something to carry.
 
 Otherwise, Huffman encoding should be smaller than the input.
 

@@ -141,8 +141,6 @@ hufEncode(
   unsigned char x; /* max bits */
 
   l = 0;
-  if (!ilen)
-    return (l);
 
   /* encode length */
   b[(i = sizeof (b) - 1)] = (k = ilen) & ((1 << (HUFCHARBITS - 1)) - 1);
@@ -412,8 +410,9 @@ hufDecode(
   unsigned char c;
 
   l = 0;
-  if (!ilen-- || !(c = *in++))
+  if (!ilen--)
     return (l);
+  c = *in++;
 
   /* get original buffer length */
   for (o = c & ((1 << (HUFCHARBITS - 1)) - 1); ilen && c & (1 << (HUFCHARBITS - 1)); --ilen)

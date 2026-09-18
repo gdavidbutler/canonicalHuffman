@@ -61,7 +61,7 @@ main(
   }
   close(fd);
   if (*argv[1] == 'h') {
-    if (!(sz = hufDecode(ob, oz * 2, ib, oz))) {
+    if (!(sz = hufDecode(ob, oz * 2, ib, oz)) && (oz != 2 || *ib || *(ib + 1))) {
       fprintf(stderr, "%s: hufDecode %u\n", argv[0], sz);
       return (1);
     }
