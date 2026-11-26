@@ -66,7 +66,7 @@ main(
       return (1);
     }
   } else {
-    if (!(sz = rleEncode(ob, oz, ib, oz))) {
+    if (!(sz = rleEncode(ob, oz, ib, oz)) && oz) {
       fprintf(stderr, "%s: rleEncode %u\n", argv[0], sz);
       return (1);
     }
@@ -83,7 +83,7 @@ main(
         return (1);
       }
     } else {
-      if (!(sz = rleEncode(ob, sz, ib, oz))) {
+      if (!(sz = rleEncode(ob, sz, ib, oz)) && oz) {
         fprintf(stderr, "%s: rleEncode %u\n", argv[0], sz);
         return (1);
       }

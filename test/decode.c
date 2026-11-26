@@ -66,7 +66,7 @@ main(
       return (1);
     }
   } else {
-    if (!(sz = rleDecode(ob, oz * 2, ib, oz))) {
+    if (!(sz = rleDecode(ob, oz * 2, ib, oz)) && oz) {
       fprintf(stderr, "%s: rleDecode %u\n", argv[0], sz);
       return (1);
     }
@@ -83,7 +83,7 @@ main(
         return (1);
       }
     } else {
-      if (!(sz = rleDecode(ob, sz, ib, oz))) {
+      if (!(sz = rleDecode(ob, sz, ib, oz)) && oz) {
         fprintf(stderr, "%s: rleDecode %u\n", argv[0], sz);
         return (1);
       }
